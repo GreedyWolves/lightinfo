@@ -1,0 +1,21 @@
+{
+	"hotkey-settings": "Light Info settings",
+	"settings-title": "Light Info",
+	"settings-show": "Show HUD",
+	"settings-show-light": "Show light level",
+	"settings-include-sunlight": "Count daylight",
+	"settings-show-room": "Show room",
+	"settings-target": "Measure at",
+	"target-feet": "Your feet",
+	"target-cursor": "The block under the cursor",
+	"settings-position": "Position",
+	"settings-close": "Close",
+	"settings-drag-hint": "Drag a tile with the mouse to move it.",
+	"position-lefttop": "Top left corner",
+	"position-righttop": "Top right corner",
+	"position-leftmiddle": "Middle of the left edge",
+	"position-rightmiddle": "Middle of the right edge",
+	"position-leftbottom": "Bottom left corner",
+	"position-rightbottom": "Bottom right corner",
+	"position-custom": "Custom"
+}

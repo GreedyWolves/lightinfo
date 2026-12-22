@@ -1,0 +1,21 @@
+{
+	"hotkey-settings": "Ustawienia Light Info",
+	"settings-title": "Light Info",
+	"settings-show": "Pokaż HUD",
+	"settings-show-light": "Pokaż poziom światła",
+	"settings-include-sunlight": "Licz światło dzienne",
+	"settings-show-room": "Pokaż pomieszczenie",
+	"settings-target": "Miejsce pomiaru",
+	"target-feet": "Pod postacią",
+	"target-cursor": "Pod kursorem",
+	"settings-position": "Położenie",
+	"settings-close": "Zamknij",
+	"settings-drag-hint": "Przeciągnij kafelek myszą, żeby go przesunąć.",
+	"position-lefttop": "Lewy górny róg",
+	"position-righttop": "Prawy górny róg",
+	"position-leftmiddle": "Środek lewej krawędzi",
+	"position-rightmiddle": "Środek prawej krawędzi",
+	"position-leftbottom": "Lewy dolny róg",
+	"position-rightbottom": "Prawy dolny róg",
+	"position-custom": "Własne"
+}

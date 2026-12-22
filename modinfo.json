@@ -4,7 +4,7 @@
   "name": "Light Info",
   "authors": ["cavi"],
   "description": "Small HUD tiles with the light level at your feet or under the cursor (too dark = monsters can spawn) and the detected room (house, cellar, greenhouse) with how much longer food lasts there. Client-side only.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "side": "Client",
   "requiredOnClient": true,
   "requiredOnServer": false,

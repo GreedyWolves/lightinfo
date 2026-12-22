@@ -9,7 +9,7 @@ using Vintagestory.API.MathTools;
 
 namespace LightInfo
 {
-    // Where the light and the room are measured.
+    // Where the light is measured (the room: always at the feet).
     public enum LightTarget { Feet, Cursor }
 
     // Stored in VintagestoryData/ModConfig/lightinfo.json. Edited through the settings dialog.
@@ -100,15 +100,15 @@ namespace LightInfo
             }
 
             long started = Perf.Start();
-            BlockPos pos = light.TargetPos(Target);
             var contents = new TileContent[2];
             if (Config.ShowLight)
             {
+                BlockPos pos = light.TargetPos(Target);
                 contents[TileHud.Light] = TileHud.LightContent(pos == null ? null : light.Read(pos, Config.IncludeSunlight));
             }
             if (Config.ShowRoom)
             {
-                contents[TileHud.Room] = TileHud.RoomContent(room.Read(pos));
+                contents[TileHud.Room] = TileHud.RoomContent(room.Read(light.TargetPos(LightTarget.Feet)));
             }
             hud.Update(contents);
             Perf.Stop("tick", started);

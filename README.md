@@ -9,14 +9,14 @@ Two small tiles on screen:
   - With "Count daylight" switched off in the settings, both the number and the icon show only the light from blocks, e.g. to plan your lanterns during the day.
   - Even in daylight a monster can rarely appear right next to a rift (less than 6 blocks away).
   - Low temporal stability lets monsters spawn in brighter places too, and during a temporal storm lamps may not stop them at all. The tile doesn't take this into account.
-- **Room** – shown only in a closed room (at most 14×14×14 blocks inside):
-  - an icon as a hint: **greenhouse** (more than half of the floor under the open sky or glass), **cellar** (small, mostly stone, soil or ceramic around, no windows) or **house** (any other closed room);
+- **Room** – the room you are standing in, shown only when it is closed (at most 14×14×14 blocks inside):
+  - an icon as a hint: **greenhouse** (a glass roof that lets full sunlight onto more than half of the floor), **cellar** (small, mostly stone, soil or ceramic around, no windows) or **house** (any other closed room);
   - how many times longer food lasts there than in your inventory, by the game's own formula: `x3.8` is what the game shows as a spoilage rate of `0.26x` for a container (without the container's own bonus); below 1, e.g. `x0.50`, it spoils faster. It depends on the weather, too.
   - In a doorway the tile keeps showing what it showed before.
 
 ## Settings
 
-Press `Ctrl+Alt+L` (can be changed in the game's controls) to open the settings: switch the HUD or a tile on or off, choose where to measure and the position on screen. While the window is open, the tiles can also be dragged with the mouse; choosing a position from the list lays them out again.
+Press `Ctrl+Alt+L` (can be changed in the game's controls) to open the settings: switch the HUD or a tile on or off, choose where to measure the light and the position on screen. While the window is open, the tiles can also be dragged with the mouse; choosing a position from the list lays them out again.
 
 If you also use [Weather & Temporal Storm Forecast](https://github.com/GreedyWolves/tempstormhud), the tiles keep out of its way.
 

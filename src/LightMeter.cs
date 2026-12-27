@@ -17,7 +17,7 @@ namespace LightInfo
     {
         // Drifters, bowtorns and shivers spawn at a block light up to this (maxLightLevel in the entity
         // assets, 1.22.7), measured in the block their feet are in. A player's low temporal stability
-        // raises it, and a temporal storm cancels it.
+        // and a temporal storm weaken the light (StabilityInfo).
         public const int MaxSpawnLight = 7;
 
         // Sunlight is a separate rule (SystemTemporalStability.CanSpawnNearby, 1.22.7): from this
@@ -25,10 +25,12 @@ namespace LightInfo
         const int SurfaceSunLight = 16;
 
         readonly ICoreClientAPI capi;
+        readonly StabilityInfo stability;
 
         public LightMeter(ICoreClientAPI capi)
         {
             this.capi = capi;
+            stability = new StabilityInfo(capi);
         }
 
         // The block space above the surface: at the player's feet, or at the face of the block the
@@ -53,18 +55,20 @@ namespace LightInfo
 
         // The level is the light that is really there: with sunlight included, the brighter of the
         // block light and the sunlight at this time of day. Whether monsters can spawn is a separate
-        // rule: sunlight weaker than on the surface (e.g. a cave entrance) doesn't stop them.
+        // rule: sunlight weaker than on the surface (e.g. a cave entrance) doesn't stop them, and during
+        // a temporal storm nothing does.
         public LightReading Read(BlockPos pos, bool includeSunlight)
         {
             IBlockAccessor blocks = capi.World.BlockAccessor;
             int blockLight = blocks.GetLightLevel(pos, EnumLightLevelType.OnlyBlockLight);
-            bool safe = blockLight > MaxSpawnLight;
+            bool storm = stability.StormActive();
+            bool safe = !storm && blockLight * stability.LightFactor() > MaxSpawnLight;
             if (!includeSunlight) return new LightReading { Level = blockLight, Safe = safe };
 
             return new LightReading
             {
                 Level = blocks.GetLightLevel(pos, EnumLightLevelType.MaxTimeOfDayLight),
-                Safe = safe || (blocks.GetLightLevel(pos, EnumLightLevelType.OnlySunLight) >= SurfaceSunLight && IsDay(pos))
+                Safe = safe || (!storm && blocks.GetLightLevel(pos, EnumLightLevelType.OnlySunLight) >= SurfaceSunLight && IsDay(pos))
             };
         }
 

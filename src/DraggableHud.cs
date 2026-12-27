@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -189,9 +190,26 @@ namespace LightInfo
                 if (!(gui is GuiDialog dialog) || dialog.DialogType == EnumDialogType.HUD) continue;
                 foreach (GuiComposer composer in dialog.Composers.Values)
                 {
-                    if (composer.Bounds.PointInside(x, y)) return true;
+                    if (composer.Bounds.PointInside(x, y) || IsOnElement(composer, x, y)) return true;
                 }
             }
+            return false;
+        }
+
+        // Elements can stick out of their window, e.g. the tabs beside the world map. The composer's
+        // list of them is internal; if it can't be read, only the window itself counts.
+        static bool IsOnElement(GuiComposer composer, int x, int y)
+        {
+            if (!composer.Enabled) return false;
+            try
+            {
+                if (!(LightInfoSystem.Get(composer, "interactiveElements") is IDictionary elements)) return false;
+                foreach (object element in elements.Values)
+                {
+                    if (element is GuiElement e && e.IsPositionInside(x, y)) return true;
+                }
+            }
+            catch (MissingFieldException) { }
             return false;
         }
 

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using static LightInfo.LightInfoSystem;
 
@@ -46,9 +48,74 @@ namespace LightInfo
         long lastSearchMs;
         RoomReading lastReading;
 
+        // The game keeps the rooms it found under the chunk of the place asked about, and after a block
+        // change it forgets only those of the changed block's own chunk. A wall changed across a chunk
+        // border would leave the old room until something changes in the player's chunk. So the chunks
+        // a room at the changed block can reach are collected here and forgotten before the next reading.
+        const int ChunkSize = GlobalConstants.ChunkSize;
+        const int RoomReach = 15; // a room is up to 14 blocks long, plus its wall
+        readonly HashSet<(int X, int Y, int Z)> staleChunks = new HashSet<(int X, int Y, int Z)>();
+        MethodInfo forgetChunk;
+        Cuboidi lastBox;
+        // Whether the room tile is in use; without it block changes aren't collected.
+        public bool Listening;
+
         public RoomInfo(ICoreClientAPI capi)
         {
             this.capi = capi;
+            capi.Event.BlockChanged += OnBlockChanged;
+        }
+
+        public void Dispose()
+        {
+            capi.Event.BlockChanged -= OnBlockChanged;
+        }
+
+        void OnBlockChanged(BlockPos pos, Block oldBlock)
+        {
+            if (!Listening || pos == null || failures >= MaxFailures) return;
+
+            // The event also comes when only the data of a block changed (a door, but also a burning
+            // firepit or a chest) or it is just drawn again: this counts only in the current room.
+            bool otherBlock = oldBlock != null && oldBlock.Id != capi.World.BlockAccessor.GetBlock(pos).Id;
+            if (!otherBlock && !AroundLastRoom(pos)) return;
+
+            int cx = pos.X / ChunkSize, cy = pos.Y / ChunkSize, cz = pos.Z / ChunkSize;
+            for (int x = Math.Max(0, pos.X - RoomReach) / ChunkSize; x <= (pos.X + RoomReach) / ChunkSize; x++)
+            {
+                for (int y = Math.Max(0, pos.Y - RoomReach) / ChunkSize; y <= (pos.Y + RoomReach) / ChunkSize; y++)
+                {
+                    for (int z = Math.Max(0, pos.Z - RoomReach) / ChunkSize; z <= (pos.Z + RoomReach) / ChunkSize; z++)
+                    {
+                        // The block's own chunk is up to the game.
+                        if (x != cx || y != cy || z != cz) staleChunks.Add((x, y, z));
+                    }
+                }
+            }
+        }
+
+        // In the last room or its walls.
+        bool AroundLastRoom(BlockPos pos)
+            => lastBox != null
+                && pos.X >= lastBox.X1 - 1 && pos.X <= lastBox.X2 + 1
+                && pos.Y >= lastBox.Y1 - 1 && pos.Y <= lastBox.Y2 + 1
+                && pos.Z >= lastBox.Z1 - 1 && pos.Z <= lastBox.Z2 + 1;
+
+        // Calls the game's own handler of a changed chunk (it only uses the coordinates), which removes
+        // the rooms kept for that chunk.
+        void ForgetStaleChunks()
+        {
+            if (staleChunks.Count == 0) return;
+            if (forgetChunk != null)
+            {
+                long started = Perf.Start();
+                foreach ((int x, int y, int z) in staleChunks)
+                {
+                    forgetChunk.Invoke(registry, new object[] { new Vec3i(x, y, z), null, EnumChunkDirtyReason.MarkedDirty });
+                }
+                Perf.Stop("forget", started);
+            }
+            staleChunks.Clear();
         }
 
         // null: no closed room there, or no place (pos = null).
@@ -100,7 +167,12 @@ namespace LightInfo
                 registry = capi.ModLoader.GetModSystem(RegistryName);
                 getRoom = registry?.GetType().GetMethod("GetRoomForPosition", new[] { typeof(BlockPos) });
                 if (getRoom == null) throw new MissingMethodException(RegistryName, "GetRoomForPosition");
+                // Missing in another game version: the room is still found, only slower to follow
+                // changes across a chunk border.
+                forgetChunk = registry.GetType().GetMethod("Event_ChunkDirty", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
+                    null, new[] { typeof(Vec3i), typeof(IWorldChunk), typeof(EnumChunkDirtyReason) }, null);
             }
+            ForgetStaleChunks();
 
             long now = capi.ElapsedMilliseconds;
             if (lastData != null && !lastData.FullyLoaded && pos.Equals(lastPos) && now - lastSearchMs < UnloadedRetryMs)
@@ -120,10 +192,12 @@ namespace LightInfo
             {
                 lastRoom = null;
                 lastData = null;
+                lastBox = null;
             }
             else if (!ReferenceEquals(room, lastRoom))
             {
                 lastData = ReadRoom(room, pos.dimension);
+                lastBox = (Cuboidi)Get(room, "Location");
                 lastRoom = room;
             }
             return lastData;

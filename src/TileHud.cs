@@ -8,8 +8,8 @@ namespace LightInfo
     //
     // Layout: one row from the chosen corner, the light tile next to the screen edge (the room tile
     // comes and goes, so it never leaves a gap at the edge). In its way are the windows of the
-    // author's other mod, tempstormhud: the row then goes below them (above them in a bottom corner).
-    // They are found by their type name and their bounds on the screen; without that mod nothing changes.
+    // author's other mod, tempstormhud, and the minimap: the row then goes below them (above them in
+    // a bottom corner). They are found by their type name and their bounds on the screen.
     // A dragged tile keeps its own position (LightInfoConfig.Tiles) and leaves the layout.
     public class TileHud
     {
@@ -219,9 +219,34 @@ namespace LightInfo
             return result;
         }
 
+        // The last result of Dodge and the corner it is for.
+        double lastShift;
+        EnumDialogArea lastShiftCorner;
+
         // How far (GUI units) the row has to move from its place in the corner to clear the windows of
-        // tempstormhud: down, or up in a bottom corner. 0: nothing in the way.
+        // tempstormhud and the minimap: down, or up in a bottom corner. 0: nothing in the way.
         double Dodge(EnumDialogArea corner, double rowWidth)
+        {
+            // The opened world map is the same window as the minimap, which is gone meanwhile: the row
+            // stays where it is instead of jumping to the corner and back.
+            if (corner == lastShiftCorner && WorldMap(EnumDialogType.Dialog) != null) return lastShift;
+            lastShift = FindShift(corner, rowWidth);
+            lastShiftCorner = corner;
+            return lastShift;
+        }
+
+        // The game's map (vsessentialsmod) if opened as the given type: Dialog = the large map, HUD = the minimap.
+        GuiDialog WorldMap(EnumDialogType type)
+        {
+            foreach (object gui in capi.OpenedGuis)
+            {
+                if (gui is GuiDialog dialog && dialog.GetType().FullName == "Vintagestory.GameContent.GuiDialogWorldMap"
+                    && dialog.IsOpened() && dialog.DialogType == type) return dialog;
+            }
+            return null;
+        }
+
+        double FindShift(EnumDialogArea corner, double rowWidth)
         {
             var obstacles = new List<Rect>();
             var coordinates = new List<Rect>();
@@ -232,6 +257,9 @@ namespace LightInfo
                 if (IsTempStormHud(type)) AddBounds(dialog, obstacles);
                 else if (type.Name == "HudElementCoordinates") AddBounds(dialog, coordinates);
             }
+            // Only its main composer: the others belong to the large map and stay in the list.
+            ElementBounds minimap = WorldMap(EnumDialogType.HUD)?.SingleComposer?.Bounds;
+            if (minimap != null) obstacles.Add(new Rect(minimap));
             if (obstacles.Count == 0) return 0;
 
             // The row at its place in the corner, as the game aligns it.
@@ -243,7 +271,7 @@ namespace LightInfo
 
             double top = Clear(rect, rect.Top, obstacles, up);
             if (top == rect.Top) return 0;
-            // Moved in the top right corner: the coordinates box goes below tempstormhud there, too.
+            // Moved in the top right corner: the coordinates box goes below those windows, too.
             // Only then: otherwise the box follows our own tile, and dodging it would never settle.
             if (corner == EnumDialogArea.RightTop && coordinates.Count > 0)
             {

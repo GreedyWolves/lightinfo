@@ -93,6 +93,7 @@ namespace LightInfo
 
         void Update(float dt)
         {
+            room.Listening = Config.ShowHud && Config.ShowRoom;
             if (!Config.ShowHud || capi.World?.Calendar == null || capi.World.Player?.Entity == null)
             {
                 hud.Update(null);
@@ -270,6 +271,7 @@ namespace LightInfo
             settings?.TryClose();
             settings?.Dispose();
             hud?.Dispose();
+            room?.Dispose();
             base.Dispose();
         }
     }

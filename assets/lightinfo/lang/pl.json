@@ -9,7 +9,6 @@
 	"target-feet": "Pod postacią",
 	"target-cursor": "Pod kursorem",
 	"settings-position": "Położenie",
-	"settings-close": "Zamknij",
 	"settings-drag-hint": "Przeciągnij kafelek myszą, żeby go przesunąć.",
 	"position-lefttop": "Lewy górny róg",
 	"position-righttop": "Prawy górny róg",
@@ -17,5 +16,16 @@
 	"position-rightmiddle": "Środek prawej krawędzi",
 	"position-leftbottom": "Lewy dolny róg",
 	"position-rightbottom": "Prawy dolny róg",
-	"position-custom": "Własne"
+	"position-custom": "Własne",
+	"settings-tab-general": "Ogólne",
+	"settings-search": "Szukaj",
+	"settings-results": "Wyniki wyszukiwania",
+	"settings-no-results": "Brak ustawień pasujących do „{0}”.",
+	"settings-saved": "Zmiany zapisują się od razu.",
+	"settings-show-desc": "Ukrywa lub pokazuje oba kafelki.",
+	"settings-show-room-desc": "Dom, piwnica lub szklarnia i ile razy dłużej wytrzyma tam jedzenie.",
+	"settings-show-light-desc": "Jasny kafelek: bezpiecznie. Ciemny z potworem: mogą się pojawić potwory.",
+	"settings-include-sunlight-desc": "Wyłączone: liczy się tylko światło bloków, np. pochodni.",
+	"settings-target-desc": "Pomieszczenie jest zawsze sprawdzane pod postacią.",
+	"settings-position-desc": "Kafelki możesz też przeciągnąć myszą."
 }

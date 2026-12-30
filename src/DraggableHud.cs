@@ -36,13 +36,17 @@ namespace LightInfo
         // the mouse cursor is free then, and nothing gets moved by accident in normal play).
         public Func<bool> CanDrag;
         public Action<EnumDialogArea, double, double> OnDragged;
-        // Called when a drag starts (the mouse button pressed on the HUD).
+        // Called when a drag starts (the first move with the button pressed on the HUD).
         public Action OnDragStart;
         // Moves the top-left corner (GUI units, screen) shown while dragging, e.g. to snap it
         // to other elements. The mouse position itself is kept, so moving on lets it go again.
         public delegate void SnapHandler(ref double x, ref double y);
         public SnapHandler Snap;
         bool dragging;
+
+        // The button is down on the HUD, but the mouse hasn't moved yet (screen pixels).
+        bool pressed;
+        const int DragThreshold = 3;
         double dragX, dragY;            // top-left corner in GUI units, following the mouse
         int lastMouseX, lastMouseY;
 
@@ -179,7 +183,7 @@ namespace LightInfo
         // for a window above it, e.g. the game's settings menu. So the HUD gets mouse events only while it can be dragged (settings window open, or a
         // drag in progress), never calls the base handlers (it has nothing to click) and doesn't
         // start a drag under an opened dialog.
-        public override bool ShouldReceiveMouseEvents() => dragging || (CanDrag != null && CanDrag() && IsOpened());
+        public override bool ShouldReceiveMouseEvents() => dragging || pressed || (CanDrag != null && CanDrag() && IsOpened());
 
         // capi.OpenedGuis (IEnumerable<object>), not capi.Gui.OpenedGuis: that one is a List<>,
         // and the game's mod compiler has no reference to System.Collections (CS0012).
@@ -223,22 +227,38 @@ namespace LightInfo
                 && SingleComposer != null && SingleComposer.Bounds.PointInside(args.X, args.Y)
                 && !IsUnderDialog(capi, args.X, args.Y))
             {
-                ElementBounds b = SingleComposer.Bounds;
-                dragging = true;
-                dragX = b.absX / Scale;
-                dragY = b.absY / Scale;
+                pressed = true;
                 lastMouseX = args.X;
                 lastMouseY = args.Y;
-                MeasureEdges(b);
-                OnDragStart?.Invoke();
-                ApplyDragPosition();
                 args.Handled = true;
                 return;
             }
         }
 
+        // Only once the mouse moves: a click alone must not store a position of its own.
+        void StartDrag()
+        {
+            pressed = false;
+            if (SingleComposer == null) return;
+            ElementBounds b = SingleComposer.Bounds;
+            dragging = true;
+            dragX = b.absX / Scale;
+            dragY = b.absY / Scale;
+            MeasureEdges(b);
+            OnDragStart?.Invoke();
+        }
+
         public override void OnMouseMove(MouseEvent args)
         {
+            if (pressed)
+            {
+                if (Math.Abs(args.X - lastMouseX) < DragThreshold && Math.Abs(args.Y - lastMouseY) < DragThreshold)
+                {
+                    args.Handled = true;
+                    return;
+                }
+                StartDrag();
+            }
             if (dragging)
             {
                 dragX += (args.X - lastMouseX) / Scale;
@@ -253,6 +273,12 @@ namespace LightInfo
 
         public override void OnMouseUp(MouseEvent args)
         {
+            if (pressed)
+            {
+                pressed = false;
+                args.Handled = true;
+                return;
+            }
             if (dragging)
             {
                 dragging = false;

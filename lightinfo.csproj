@@ -28,6 +28,9 @@
     <!-- The game's Mods folder; override with: dotnet build -p:ModsDir=... -->
     <ModsDir Condition="'$(ModsDir)' == ''">$(APPDATA)/VintagestoryData/Mods</ModsDir>
     <Deploy Condition="'$(Deploy)' == ''">false</Deploy>
+
+    <!-- src/lib is a copy of the shared window library; the original is a separate repository. -->
+    <ModUiDir Condition="'$(ModUiDir)' == ''">$(MSBuildProjectDirectory)/../modui/src</ModUiDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -47,6 +50,21 @@
            Text="The VINTAGE_STORY environment variable (game installation folder) is not set. Set it and restart the terminal/application." />
     <Error Condition="!Exists('$(VINTAGE_STORY)/VintagestoryAPI.dll')"
            Text="$(VINTAGE_STORY)/VintagestoryAPI.dll not found - check the VINTAGE_STORY variable." />
+  </Target>
+
+  <!-- Only a warning: the mod may stay on an older version of the library on purpose. -->
+  <Target Name="CheckModUi" BeforeTargets="CoreCompile" Condition="Exists('$(ModUiDir)')">
+    <ItemGroup>
+      <ModUiOriginal Include="$(ModUiDir)/*.cs" />
+      <ModUiCopy Include="$(MSBuildProjectDirectory)/src/lib/*.cs" />
+    </ItemGroup>
+    <GetFileHash Files="@(ModUiOriginal)"><Output TaskParameter="Items" ItemName="ModUiOriginalHash" /></GetFileHash>
+    <GetFileHash Files="@(ModUiCopy)"><Output TaskParameter="Items" ItemName="ModUiCopyHash" /></GetFileHash>
+    <PropertyGroup>
+      <ModUiOriginalState>@(ModUiOriginalHash->'%(Filename) %(FileHash)')</ModUiOriginalState>
+      <ModUiCopyState>@(ModUiCopyHash->'%(Filename) %(FileHash)')</ModUiCopyState>
+    </PropertyGroup>
+    <Warning Condition="'$(ModUiOriginalState)' != '$(ModUiCopyState)'" Text="src/lib differs from the ModUi library in $(ModUiDir)." />
   </Target>
 
   <Target Name="PackageModZip" AfterTargets="Build">

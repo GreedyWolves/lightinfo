@@ -1,163 +1,113 @@
 using System;
+using GreedyWolves.ModUi;
 using Vintagestory.API.Client;
 using static LightInfo.LightInfoSystem;
 
 namespace LightInfo
 {
-    // Settings window, opened with the mod's hotkey. Every change is saved and applied right away.
-    public class GuiDialogLightInfoSettings : GuiDialog
+    // What the settings window shows, opened with the mod's hotkey. The window itself is the shared
+    // library in src/lib. Every change is saved and applied right away.
+    public class LightInfoSettings
     {
-        const double LabelWidth = 230;
-        const double ControlX = 240;
-        const double ControlWidth = 220;
-        const double Width = ControlX + ControlWidth;
-        const double RowHeight = 30;
-        const double RowGap = 15;
-        const int Rows = 6;
-        // Left edge of the drag hint, which is right-aligned next to the close button.
-        const double HintX = 100;
+        const string Icons = "lightinfo:textures/icons/";
 
         readonly LightInfoSystem system;
+        readonly UiWindow window;
 
-        // Lets the focused dialog close itself on the same hotkey (GuiDialog.OnKeyDown).
-        public override string ToggleKeyCombinationCode => LightInfoSystem.HotkeyCode;
-
-        public GuiDialogLightInfoSettings(ICoreClientAPI capi, LightInfoSystem system) : base(capi)
+        public LightInfoSettings(ICoreClientAPI capi, LightInfoSystem system)
         {
             this.system = system;
+            LightInfoConfig config = system.Config;
+            var placement = new UiPlacement
+            {
+                X = config.WindowX, Y = config.WindowY, Width = config.WindowWidth, Height = config.WindowHeight
+            };
+            window = new UiWindow(capi, new UiWindowSpec
+            {
+                ComposerName = "lightinfo-window",
+                HotkeyCode = LightInfoSystem.HotkeyCode,
+                Icon = Icons + "light.svg",
+                Texts = Texts,
+                Pages = Pages,
+                Placement = placement,
+                PlacementChanged = () => system.SetWindowPlacement(placement.X, placement.Y, placement.Width, placement.Height)
+            });
         }
 
-        public override void OnGuiOpened()
-        {
-            // Composed on every opening, so it always shows the current settings and language.
-            Compose();
-            base.OnGuiOpened();
-        }
+        public bool IsOpened() => window.IsOpened();
+
+        public void Toggle() => window.Toggle();
 
         // Shows the current settings again (e.g. "Custom" after a tile was dragged).
-        public void Refresh()
+        public void Refresh() => window.Refresh();
+
+        public void Dispose()
         {
-            if (IsOpened()) Compose();
+            window.TryClose();
+            window.Dispose();
         }
 
-        static double RowY(int row) => GuiStyle.TitleBarHeight + 10 + row * (RowHeight + RowGap);
+        static UiTexts Texts() => new UiTexts
+        {
+            Title = L("settings-title"),
+            Search = L("settings-search"),
+            Results = L("settings-results"),
+            // The placeholder is filled in by the window.
+            NoResults = L("settings-no-results", "{0}"),
+            FooterLeft = L("settings-saved"),
+            FooterRight = L("settings-drag-hint")
+        };
 
-        void Compose()
+        UiPage[] Pages()
         {
             LightInfoConfig config = system.Config;
-
-            double footerLineY = RowY(Rows) - 5;
-            double footerTop = footerLineY + 1 + 10;
-            ElementBounds footerLineBounds = ElementBounds.Fixed(0, footerLineY, Width, 1);
-            // Left side, so an expanded position list doesn't cover it.
-            ElementBounds closeBounds = ElementBounds.Fixed(0, footerTop, 0, 0).WithFixedPadding(10, 2);
-            ElementBounds hintBounds = ElementBounds.Fixed(HintX, footerTop + 2, Width - HintX, 20);
-
-            ElementBounds bgBounds = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
-            bgBounds.BothSizing = ElementSizing.FitToChildren;
-            bgBounds.WithChildren(footerLineBounds, closeBounds, hintBounds);
-
-            ElementBounds dialogBounds = ElementStdBounds.AutosizedMainDialog
-                .WithAlignment(EnumDialogArea.CenterMiddle);
-
-            SingleComposer?.Dispose();
-            GuiComposer composer = capi.Gui.CreateCompo("lightinfo-settings", dialogBounds)
-                .AddShadedDialogBG(bgBounds)
-                .AddDialogTitleBar(L("settings-title"), () => TryClose())
-                .BeginChildElements(bgBounds);
-
-            AddSwitchRow(composer, bgBounds, 0, "settings-show", system.SetShowHud, "showhud");
-            AddSwitchRow(composer, bgBounds, 1, "settings-show-room", system.SetShowRoom, "showroom");
-            AddSwitchRow(composer, bgBounds, 2, "settings-show-light", system.SetShowLight, "showlight");
-            AddSwitchRow(composer, bgBounds, 3, "settings-include-sunlight", system.SetIncludeSunlight, "sunlight");
-            AddTargetRow(composer, bgBounds, 4);
-            AddPositionRow(composer, bgBounds, 5);
-
-            SingleComposer = composer
-                    .AddStaticCustomDraw(footerLineBounds, DrawSeparator)
-                    .AddSmallButton(L("settings-close"), () => TryClose(), closeBounds)
-                    .AddStaticText(L("settings-drag-hint"), CairoFont.WhiteSmallText(), EnumTextOrientation.Right, hintBounds)
-                .EndChildElements()
-                .Compose();
-
-            SingleComposer.GetSwitch("showhud").SetValue(config.ShowHud);
-            SingleComposer.GetSwitch("showlight").SetValue(config.ShowLight);
-            SingleComposer.GetSwitch("sunlight").SetValue(config.IncludeSunlight);
-            SingleComposer.GetSwitch("showroom").SetValue(config.ShowRoom);
-        }
-
-        static void AddLabel(GuiComposer composer, ElementBounds bgBounds, int row, string labelKey)
-        {
-            ElementBounds bounds = ElementBounds.Fixed(0, RowY(row) + 5, LabelWidth, RowHeight);
-            bgBounds.WithChildren(bounds);
-            composer.AddStaticText(L(labelKey), CairoFont.WhiteSmallText(), bounds);
-        }
-
-        static void AddSwitchRow(GuiComposer composer, ElementBounds bgBounds, int row, string labelKey, Action<bool> onToggle, string key)
-        {
-            AddLabel(composer, bgBounds, row, labelKey);
-            ElementBounds bounds = ElementBounds.Fixed(ControlX, RowY(row), RowHeight, RowHeight);
-            bgBounds.WithChildren(bounds);
-            composer.AddSwitch(onToggle, bounds, key);
-        }
-
-        void AddTargetRow(GuiComposer composer, ElementBounds bgBounds, int row)
-        {
-            string[] values = { nameof(LightTarget.Feet), nameof(LightTarget.Cursor) };
-            string[] names = { L("target-feet"), L("target-cursor") };
-            AddListRow(composer, bgBounds, row, "settings-target", "target", values, names, (int)system.Target, code =>
+            return new[]
             {
-                if (Enum.TryParse(code, out LightTarget target)) system.SetTarget(target);
-            });
+                new UiPage
+                {
+                    Id = "general",
+                    Name = L("settings-tab-general"),
+                    Icon = Icons + "light.svg",
+                    Settings = new[]
+                    {
+                        Switch("show", () => config.ShowHud, system.SetShowHud),
+                        Switch("show-room", () => config.ShowRoom, system.SetShowRoom),
+                        Switch("show-light", () => config.ShowLight, system.SetShowLight),
+                        Switch("include-sunlight", () => config.IncludeSunlight, system.SetIncludeSunlight),
+                        Target(),
+                        Position()
+                    }
+                }
+            };
+        }
+
+        // Name and description: settings-<id> and settings-<id>-desc in the language files.
+        static UiSetting Switch(string id, Func<bool> get, Action<bool> set)
+        {
+            return UiSetting.Switch(id, L("settings-" + id), L("settings-" + id + "-desc"), get, set);
+        }
+
+        // The options in the order of LightTarget.
+        UiSetting Target()
+        {
+            string[] names = { L("target-feet"), L("target-cursor") };
+            return UiSetting.Choice("target", L("settings-target"), L("settings-target-desc"), names,
+                () => (int)system.Target, i => system.SetTarget((LightTarget)i));
         }
 
         // The presets, plus "Custom" while a tile has a dragged position (choosing a preset lays both
-        // tiles out there again).
-        void AddPositionRow(GuiComposer composer, ElementBounds bgBounds, int row)
+        // tiles out there again; choosing "Custom" changes nothing).
+        UiSetting Position()
         {
             EnumDialogArea[] positions = LightInfoSystem.Positions;
             bool custom = system.CustomPosition;
-            int count = positions.Length + (custom ? 1 : 0);
-            string[] values = new string[count];
-            string[] names = new string[count];
-            for (int i = 0; i < positions.Length; i++)
-            {
-                values[i] = positions[i].ToString();
-                names[i] = L("position-" + values[i].ToLowerInvariant());
-            }
-            int selected = Math.Max(0, Array.IndexOf(positions, system.Area));
-            if (custom)
-            {
-                selected = count - 1;
-                values[selected] = "Custom";
-                names[selected] = L("position-custom");
-            }
+            string[] names = new string[positions.Length + (custom ? 1 : 0)];
+            for (int i = 0; i < positions.Length; i++) names[i] = L("position-" + positions[i].ToString().ToLowerInvariant());
+            if (custom) names[positions.Length] = L("position-custom");
+            int selected = custom ? positions.Length : Math.Max(0, Array.IndexOf(positions, system.Area));
 
-            AddListRow(composer, bgBounds, row, "settings-position", "position", values, names, selected, code =>
-            {
-                // "Custom" is not an EnumDialogArea name, so selecting it changes nothing.
-                if (Enum.TryParse(code, out EnumDialogArea area)) system.SetPosition(area);
-            });
-        }
-
-        static void AddListRow(GuiComposer composer, ElementBounds bgBounds, int row, string labelKey, string key,
-            string[] values, string[] names, int selected, Action<string> onSelect)
-        {
-            AddLabel(composer, bgBounds, row, labelKey);
-            ElementBounds bounds = ElementBounds.Fixed(ControlX, RowY(row), ControlWidth, RowHeight);
-            bgBounds.WithChildren(bounds);
-            composer.AddDropDown(values, names, selected, (code, on) =>
-            {
-                if (on) onSelect(code);
-            }, bounds, key);
-        }
-
-        // A thin, semi-transparent line across the bounds' width.
-        static void DrawSeparator(Cairo.Context ctx, Cairo.ImageSurface surface, ElementBounds b)
-        {
-            ctx.SetSourceRGBA(1, 1, 1, 0.3);
-            ctx.Rectangle(b.drawX, b.drawY, b.InnerWidth, Math.Max(1, Math.Round(b.InnerHeight)));
-            ctx.Fill();
+            return UiSetting.Choice("position", L("settings-position"), L("settings-position-desc"), names, () => selected,
+                i => { if (i < positions.Length) system.SetPosition(positions[i]); });
         }
     }
 }

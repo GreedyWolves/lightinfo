@@ -1,0 +1,2 @@
+# Copy of the shared window library: the same line endings as the original, so the build can compare them.
+src/lib/*.cs text eol=lf

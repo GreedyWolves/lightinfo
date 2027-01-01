@@ -7,9 +7,8 @@
 	"settings-show-room": "Show room",
 	"settings-target": "Measure light at",
 	"target-feet": "Your feet",
-	"target-cursor": "The block under the cursor",
+	"target-cursor": "Under the cursor",
 	"settings-position": "Position",
-	"settings-close": "Close",
 	"settings-drag-hint": "Drag a tile with the mouse to move it.",
 	"position-lefttop": "Top left corner",
 	"position-righttop": "Top right corner",
@@ -17,5 +16,16 @@
 	"position-rightmiddle": "Middle of the right edge",
 	"position-leftbottom": "Bottom left corner",
 	"position-rightbottom": "Bottom right corner",
-	"position-custom": "Custom"
+	"position-custom": "Custom",
+	"settings-tab-general": "General",
+	"settings-search": "Search",
+	"settings-results": "Search results",
+	"settings-no-results": "No settings match “{0}”.",
+	"settings-saved": "Changes are saved right away.",
+	"settings-show-desc": "Hides or shows both tiles.",
+	"settings-show-room-desc": "House, cellar or greenhouse, and how many times longer food lasts there.",
+	"settings-show-light-desc": "Bright tile: safe. Dark tile with a monster: monsters can spawn.",
+	"settings-include-sunlight-desc": "Off: only the light from blocks counts, e.g. torches.",
+	"settings-target-desc": "The room is always checked at your feet.",
+	"settings-position-desc": "You can also drag the tiles with the mouse."
 }

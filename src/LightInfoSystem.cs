@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using GreedyWolves.ModUi;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -15,7 +16,8 @@ namespace LightInfo
     // Stored in VintagestoryData/ModConfig/lightinfo.json. Edited through the settings dialog.
     public class LightInfoConfig
     {
-        public int ConfigVersion = 1;
+        // 2: WindowX, WindowY, WindowWidth and WindowHeight added (the settings window).
+        public int ConfigVersion = 2;
         public bool ShowHud = true;
         public bool ShowLight = true;
         // Daylight counts too; off: only the light from blocks.
@@ -27,6 +29,11 @@ namespace LightInfo
         public string Position = "LeftTop";
         // Tiles dragged to their own position, by name (TileHud.Names); the others follow the layout.
         public Dictionary<string, TilePlacement> Tiles = new Dictionary<string, TilePlacement>();
+        // The settings window: distance of its center from the center of the screen, and its size (GUI units).
+        public double WindowX;
+        public double WindowY;
+        public double WindowWidth = Theme.DefaultWidth;
+        public double WindowHeight = Theme.DefaultHeight;
     }
 
     // A dragged tile: the anchor (EnumDialogArea name) and the offset from it in GUI units.
@@ -57,7 +64,7 @@ namespace LightInfo
         LightMeter light;
         RoomInfo room;
         TileHud hud;
-        GuiDialogLightInfoSettings settings;
+        LightInfoSettings settings;
 
         public LightInfoConfig Config { get; private set; }
         public LightTarget Target { get; private set; }
@@ -75,7 +82,7 @@ namespace LightInfo
 
             light = new LightMeter(api);
             room = new RoomInfo(api);
-            settings = new GuiDialogLightInfoSettings(api, this);
+            settings = new LightInfoSettings(api, this);
             // The tiles can be dragged only while the settings window is open.
             hud = new TileHud(api, this, () => settings.IsOpened());
 
@@ -157,7 +164,7 @@ namespace LightInfo
                 }
             }
             Config.Tiles = tiles;
-            Config.ConfigVersion = 1;
+            Config.ConfigVersion = 2;
         }
 
         static bool IsUsable(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
@@ -184,7 +191,18 @@ namespace LightInfo
             return EnumDialogArea.LeftTop;
         }
 
-        // Settings changed in the dialog: saved and applied right away.
+        // The player moved or resized the settings window.
+        public void SetWindowPlacement(double x, double y, double width, double height)
+        {
+            Config.WindowX = x;
+            Config.WindowY = y;
+            Config.WindowWidth = width;
+            Config.WindowHeight = height;
+            SaveConfig();
+        }
+
+        // Settings changed in the dialog: saved and applied right away. The window reads them again
+        // after every change.
 
         public void SetShowHud(bool show) => SetOption(ref Config.ShowHud, show);
         public void SetShowLight(bool show) => SetOption(ref Config.ShowLight, show);
@@ -218,8 +236,6 @@ namespace LightInfo
             Config.Tiles.Clear();
             SaveConfig();
             Update(0);
-            // Recomposed ("Custom" leaves the list) after the list's own click handling.
-            if (settings.IsOpened()) capi.Event.EnqueueMainThreadTask(settings.Refresh, "lightinfo-settings");
         }
 
         // After dragging a tile: the nearest anchor and the offset from it.
@@ -228,8 +244,8 @@ namespace LightInfo
             Config.Tiles[name] = new TilePlacement { Position = area.ToString(), OffsetX = offsetX, OffsetY = offsetY };
             SaveConfig();
             Update(0);
-            // Recomposed so the position list shows "Custom".
-            if (settings.IsOpened()) settings.Refresh();
+            // So the position list shows "Custom".
+            settings.Refresh();
         }
 
         // Shared helpers.
@@ -268,7 +284,6 @@ namespace LightInfo
 
         public override void Dispose()
         {
-            settings?.TryClose();
             settings?.Dispose();
             hud?.Dispose();
             room?.Dispose();

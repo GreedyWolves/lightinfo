@@ -282,6 +282,10 @@ namespace LightInfo
             return f.GetValue(obj);
         }
 
+        // Called by the other GreedyWolves mods (src/lib/Shared.cs): all of them share one settings
+        // window. Null until the mod has started.
+        public object SharedSettings() => settings?.Share();
+
         public override void Dispose()
         {
             settings?.Dispose();

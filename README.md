@@ -42,13 +42,13 @@ A house and a greenhouse:
 
 Press `Ctrl+Alt+L` (can be changed in the game's controls) to open the settings: switch the HUD or a tile on or off, choose where to measure the light and the position on screen. Every setting has a short description, and the search field looks through names and descriptions. The window can be moved and resized; it remembers both. While it is open, the tiles can also be dragged with the mouse; choosing a position from the list lays them out again.
 
-The tiles keep out of the way of the minimap, and of [Weather & Temporal Storm Forecast](https://github.com/GreedyWolves/tempstormhud) if you also use it.
+The tiles keep out of the way of the minimap, and of [Weather & Temporal Storm Forecast](https://github.com/GreedyWolves/tempstormhud) if you also use it. With version 1.12.0 or newer of that mod, both share one settings window. Each has its own group of pages in the menu – click the name of a mod to fold or unfold it – and its own hotkey, which opens the window on its pages. Neither mod needs the other.
 
 ## Building
 
 `dotnet build` compiles the mod against the game's libraries (environment variable `VINTAGE_STORY` = the game folder) and packages `bin/release/lightinfo_<version>.zip`. With `-p:Deploy=true` it also copies the zip to the game's `Mods` folder.
 
-`src/lib` is a copy of a settings window library shared between my mods; `dotnet build` warns when it differs from the original, if that is in `../modui`.
+`src/lib` is a copy of [ModUi](https://github.com/GreedyWolves/modui), the settings window library shared by the GreedyWolves mods; `dotnet build` warns when it differs from the original, if that is in `../modui`.
 
 ## License
 

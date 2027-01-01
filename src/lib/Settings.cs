@@ -1,12 +1,12 @@
-// ModUi 0.1.0 - shared settings window library (https://github.com/GreedyWolves/modui).
+// ModUi 0.2.0 - shared settings window library (https://github.com/GreedyWolves/modui).
 // This file is a copy: change it in the modui repository, not in the mod.
 using System;
 
 namespace GreedyWolves.ModUi
 {
     // One setting: a switch, or a choice from a list. The mod gives the texts and how to read and
-    // change the value; the window draws it. Only plain types, so a description can later be passed
-    // between two mods that each have their own copy of this library.
+    // change the value; the window draws it. Only plain types, so a description can be passed between
+    // mods that each have their own copy of this library (UiSettingsWindow).
     public class UiSetting
     {
         public string Id;
@@ -44,11 +44,29 @@ namespace GreedyWolves.ModUi
         public string Name;
         // Asset path of an SVG icon, e.g. "mymod:textures/icons/x.svg".
         public string Icon;
-        // Heading in the side menu; shown only when the pages belong to more than one group.
+        // Heading in the side menu; shown only when the pages belong to more than one group. In a
+        // window shared by several mods the headings are UiWindowSpec.Group of each mod instead.
         public string Group;
         public UiSetting[] Settings = new UiSetting[0];
-        // Other rows, below the settings (not searched).
+        // Other rows, below the settings (not searched). Shown only in the window of the mod's own
+        // copy of the library.
         public UiRow[] Rows;
+
+        // Set by the window.
+        internal UiSection Section;
+        internal string Heading;
+        internal string Key => Section.Id + "/" + Id;
+    }
+
+    // What one mod has in the window, read again on every refresh.
+    public class UiSection
+    {
+        public string Id;
+        public string HotkeyCode;
+        public string Icon;
+        public string Group;
+        public UiTexts Texts;
+        public UiPage[] Pages;
     }
 
     // Translated texts of the window itself.
@@ -86,6 +104,15 @@ namespace GreedyWolves.ModUi
     // always follow the current settings and language.
     public class UiWindowSpec
     {
+        // The mod id.
+        public string Id;
+        // Mods with the same family share one window. Null: always an own window.
+        public string Family;
+        // Place among the mods of the family, lower first.
+        public int Order;
+        // Name of this mod's pages in the side menu of a shared window, at most two lines. Null: the
+        // title of the window, usually the name of the mod.
+        public Func<string> Group;
         public string ComposerName;
         public string HotkeyCode;
         public string Icon;

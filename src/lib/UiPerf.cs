@@ -1,4 +1,4 @@
-// ModUi 0.1.0 - shared settings window library (https://github.com/GreedyWolves/modui).
+// ModUi 0.2.0 - shared settings window library (https://github.com/GreedyWolves/modui).
 // This file is a copy: change it in the modui repository, not in the mod.
 using System.Diagnostics;
 using System.Globalization;

@@ -12,7 +12,7 @@ namespace LightInfo
         const string Icons = "lightinfo:textures/icons/";
 
         readonly LightInfoSystem system;
-        readonly UiWindow window;
+        readonly UiSettingsWindow window;
 
         public LightInfoSettings(ICoreClientAPI capi, LightInfoSystem system)
         {
@@ -22,8 +22,12 @@ namespace LightInfo
             {
                 X = config.WindowX, Y = config.WindowY, Width = config.WindowWidth, Height = config.WindowHeight
             };
-            window = new UiWindow(capi, new UiWindowSpec
+            window = new UiSettingsWindow(capi, new UiWindowSpec
             {
+                Id = "lightinfo",
+                // One window with the other GreedyWolves mods, each with its own group of pages.
+                Family = "greedywolves",
+                Order = 20,
                 ComposerName = "lightinfo-window",
                 HotkeyCode = LightInfoSystem.HotkeyCode,
                 Icon = Icons + "light.svg",
@@ -41,11 +45,10 @@ namespace LightInfo
         // Shows the current settings again (e.g. "Custom" after a tile was dragged).
         public void Refresh() => window.Refresh();
 
-        public void Dispose()
-        {
-            window.TryClose();
-            window.Dispose();
-        }
+        // For the other mods of the family.
+        public object Share() => window.Share();
+
+        public void Dispose() => window.Dispose();
 
         static UiTexts Texts() => new UiTexts
         {

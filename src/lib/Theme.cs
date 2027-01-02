@@ -1,4 +1,4 @@
-// ModUi 0.1.0 - shared settings window library (https://github.com/GreedyWolves/modui).
+// ModUi 0.2.0 - shared settings window library (https://github.com/GreedyWolves/modui).
 // This file is a copy: change it in the modui repository, not in the mod.
 using System;
 using System.Collections.Generic;
@@ -12,7 +12,7 @@ namespace GreedyWolves.ModUi
 {
     public static class UiInfo
     {
-        public const string Version = "0.1.0";
+        public const string Version = "0.2.0";
     }
 
     // The only place with colors, sizes and fonts. Sizes are in GUI units.
@@ -31,6 +31,7 @@ namespace GreedyWolves.ModUi
         public static readonly double[] Sunk = Rgb(0, 0, 0, 0.28);
         public static readonly double[] Hover = Rgb(255, 255, 255, 0.06);
         public static readonly double[] SideBack = Rgb(0, 0, 0, 0.10);
+        public static readonly double[] GroupBack = Rgb(0, 0, 0, 0.24);
         public static readonly double[] WindowTint = Rgb(54, 42, 31, 0.80);
         public static readonly double[] WindowBorder = Rgb(42, 32, 24);
         public static readonly double[] MenuBack = Rgb(59, 46, 34);
@@ -42,7 +43,10 @@ namespace GreedyWolves.ModUi
         public const double MinWidth = 560, MinHeight = 330;
         public const double TitleHeight = 44, FooterHeight = 34, SideWidth = 196;
         public const double Pad = 14, SearchHeight = 30, PageTitleHeight = 40;
-        public const double TabHeight = 32, GroupHeight = 28, TabIcon = 18;
+        public const double TabHeight = 32, TabIcon = 18;
+        // A group of pages in the side menu: height of a one-line heading, space inside the box and
+        // between two boxes.
+        public const double GroupHeading = 26, GroupPad = 4, GroupGap = 10;
         public const double ControlWidth = 216, ControlHeight = 30;
         public const double SwitchWidth = 42, SwitchHeight = 22;
         public const double ScrollWidth = 6, GripSize = 16;
